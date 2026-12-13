@@ -26,9 +26,26 @@ union block { // 512 bytes holds directory or data
     } data; // 3.3: 512 bytes
 };
 // global state variables
+// INVARIANT: sector index is always first sector in current directory's chain
 extern int currentDirectory;  // sector number defined 
 // file metadata table
 extern union block sector[NUM_SECTORS];
+
+typedef struct {
+    bool isOpen;
+    int entrySector; // directory entry
+    int entryIndex; // directory entry
+    char mode; // 'I', 'O', or 'U'
+    int position; // byte offset within an open file
+} OpenFileState;
+
+/**
+ * @brief tracks state of currently open file
+ * 
+ * Stores file directory entry, access mode, and current position.
+ * When isOpen is false, no file is open.
+ */
+extern OpenFileState openFileState;
 
 // startup function prototypes
 /**
@@ -41,8 +58,20 @@ void initialize_disk(void);
 bool startupSizeTest(void);
 void initializeDirectory(int sectorNumber, int back, int forward);
 void root(void);
+void dir(void);
 bool cd(const char *name);
-bool create(const char *name, char type); // type is 'U' or 'D'
+/**
+ * @brief 7.9 create a regular file or subdirectory in current directory
+ * 
+ * Reject invalid types, long and duplicate names.
+ * Extends current directory's sector chain if no free entries
+ * 
+ * @param type 'U' for file, 'D' for directory.
+ * @param name name for new entry (max 8 characters)
+ * @return true if created, false if invalid input, dup name, or not enough free sectors
+ */
+bool create(char type, const char *name);
+bool openFile(char mode, const char *name);
 
 void exitFileSystem(void);
 

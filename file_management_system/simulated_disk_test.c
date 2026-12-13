@@ -91,7 +91,28 @@ void test_cd(void)
     assert(cd("missing") == false);
 }
 
-void test_dir(void){}
+void test_dir(void){
+    initialize_disk();
+
+    assert(create('U', "NOTES"));
+    sector[0].directory.dir[0].size = 7;
+
+    assert(create('D', "DOCS"));
+
+    // validates 'REPORT' is placed in directory chain
+    int continuation = removeFreeSector();
+    assert(continuation > 0);
+    initializeDirectory(continuation, 0, 0);
+    sector[0].directory.frwd = continuation;
+
+    strcpy(sector[continuation].directory.dir[0].name, "REPORT");
+    sector[continuation].directory.dir[0].type = 'U';
+    sector[continuation].directory.dir[0].size = 12;
+    sector[continuation].directory.free--;
+
+    dir(); // inspect in terminal
+
+}
 
 /**
  * @brief Tests create() name validation and directory-chain extension.
@@ -102,11 +123,11 @@ void test_dir(void){}
 void test_create(void){
     initialize_disk();
 
-    assert(create("morethan8", 'U') == false);
+    assert(create('U', "morethan8") == false);
 
     // Duplicate names in the same directory must be rejected. 
-    assert(create("DUP", 'U') == true);
-    assert(create("DUP", 'D') == false);
+    assert(create('U', "DUP") == true);
+    assert(create('D', "DUP") == false);
 
     initialize_disk(); // reset
     int tail = removeFreeSector();
@@ -121,14 +142,57 @@ void test_create(void){
     sector[0].directory.free = 0; // full
     sector[tail].directory.free = 0; // full
     // should append after tail since root and tail sectors full
-    assert(create("NEWTEST", 'U')); 
+    assert(create('U', "NEWTEST")); 
 
     int appended = sector[tail].directory.frwd;
     assert(appended > 0 && appended < NUM_SECTORS); // validates append
     assert(sector[appended].directory.back == tail); // validates back link
+
+    // Testing Successful subdirectory creation and can be entered with cd()
+    initialize_disk();
+    assert(create('D', "DOCS"));
+
+    int childSector = sector[0].directory.dir[0].link; // should be 99
+    assert(sector[0].directory.dir[0].type == 'D');
+    assert(childSector > 0 && childSector < NUM_SECTORS);
+    assert(sector[childSector].directory.free == DIR_ENTRIES);
+    assert(sector[childSector].directory.frwd == 0);
+
+    assert(cd("DOCS"));
+    assert(currentDirectory == childSector);
 }
 
-void test_open(void){}
+void test_open(void){
+    initialize_disk();
+    assert(create('U', "A")); // creates file "A"
+    assert(create('U', "B")); // creates file "B"
+    assert(create('D', "DOCS")); // creates directory "D"
+    sector[0].directory.dir[0].size = 37; // artificially sets "A" size
+
+    assert(openFile('I', "A"));
+    assert(openFileState.position == 0); // Set the initial file position to 0 for I 
+    openFileState.isOpen = false; // close() isn't implemented yet
+
+    assert(openFile('O', "A"));
+    assert(openFileState.position == 37); // checks position of "A"
+    openFileState.isOpen = false;
+
+    assert(openFile('U', "A")); // Set the initial file position to 0 for U. 
+    assert(openFileState.position == 0);
+    openFileState.isOpen = false;
+
+    assert(!openFile('X', "A")); // mode X doesn't exist
+    assert(!openFile('I', NULL)); // null name fails
+    assert(!openFile('I', "MISSING")); // entry doesn't exist
+    assert(!openFile('I', "DOCS")); // directories can't be opened
+    assert(!openFileState.isOpen);
+
+    assert(openFile('I', "A"));
+    assert(!openFile('O', "B")); // file "A" is open
+    assert(openFileState.entryIndex == 0); // "A" still open
+    openFileState.isOpen = false;
+}
+
 void test_close(void){}
 void test_seek(void){}
 void test_write(void){}
