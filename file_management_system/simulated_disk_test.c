@@ -1,3 +1,10 @@
+/**
+ * @file simulated_disk_test.c
+ * @brief tests for filesystem behavior
+ * 
+ * testing for various file system operations
+ */
+
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -193,11 +200,116 @@ void test_open(void){
     openFileState.isOpen = false;
 }
 
-void test_close(void){}
-void test_seek(void){}
-void test_write(void){}
-void test_read(void){}
-void test_delete(void){}
+void test_close(void) {
+    initialize_disk();
+    openFileState = (OpenFileState) {
+        .isOpen = false,
+        .entrySector = -1,
+        .entryIndex = -1,
+        .mode = '\0',
+        .position = 0
+    };
+
+    assert(!closeFile()); // all files closed
+    assert(create('U', "A"));
+    assert(create('U', "B"));
+    assert(openFile('I', "A"));
+    assert(closeFile()); // closes "A"
+
+    assert(!openFileState.isOpen);
+    assert(openFileState.entrySector == -1);
+    assert(openFileState.entryIndex == -1);
+    assert(openFileState.mode == '\0');
+    assert(openFileState.position == 0);
+
+    assert(openFile('O', "B"));
+    assert(closeFile());
+}
+
+void test_seek(void)
+{
+    initialize_disk();
+    openFileState = (OpenFileState) {
+        .isOpen = false,
+        .entrySector = -1,
+        .entryIndex = -1,
+        .mode = '\0',
+        .position = 0
+    };
+
+    assert(!seek(0)); // no file is open
+    assert(create('U', "A"));
+    sector[0].directory.dir[0].size = 600; // value from assignment
+    assert(openFile('I', "A"));
+
+    assert(seek(0));
+    assert(openFileState.position == 0);
+    assert(seek(600)); // EOF is a valid position
+    assert(openFileState.position == 600);
+    assert(seek(504)); // first byte of the second data sector
+    assert(openFileState.position == 504);
+
+    assert(!seek(-1));
+    assert(openFileState.position == 504);
+    assert(!seek(601));
+    assert(openFileState.position == 504);
+    assert(sector[0].directory.dir[0].size == 600);
+
+    assert(closeFile());
+}
+void test_write(void)
+{
+    initialize_disk();
+    openFileState = (OpenFileState) {
+        .isOpen = false,
+        .entrySector = -1,
+        .entryIndex = -1,
+        .mode = '\0',
+        .position = 0
+    };
+
+    assert(create('U', "A"));
+    assert(openFile('O', "A"));
+    assert(writeFile(5, "HELLO"));
+    assert(writeFile(6, " WORLD"));
+
+    int entrySector = openFileState.entrySector;
+    int entryIndex = openFileState.entryIndex;
+    int firstDataSector =
+        sector[entrySector].directory.dir[entryIndex].link;
+
+    assert(firstDataSector > 0 && firstDataSector < NUM_SECTORS);
+    assert(openFileState.position == 11);
+    assert(sector[entrySector].directory.dir[entryIndex].size == 11);
+    assert(memcmp(sector[firstDataSector].data.userdata,
+                  "HELLO WORLD", 11) == 0);
+    assert(closeFile());
+}
+void test_read(void)
+{
+    initialize_disk();
+    assert(create('U', "A"));
+    assert(openFile('O', "A"));
+    assert(writeFile(5, "HELLO"));
+    assert(writeFile(6, " WORLD"));
+    assert(closeFile());
+
+    assert(openFile('I', "A"));
+    assert(readFile(100) == 11);
+    putchar('\n');
+    assert(openFileState.position == 11);
+    assert(sector[0].directory.dir[0].size == 11);
+    assert(closeFile());
+}
+void test_delete(void)
+{
+    initialize_disk();
+    assert(create('U', "A"));
+    assert(deleteFile("A"));
+    assert(sector[0].directory.dir[0].type == 'F');
+    assert(sector[0].directory.dir[0].name[0] == '\0');
+    assert(sector[0].directory.free == DIR_ENTRIES);
+}
 
 int main(void)
 {

@@ -1,3 +1,14 @@
+/**
+ * @file free_sector.c
+ * @brief manages linked list of avail disk sectors
+ * 
+ * builds free-sector list, removes sectors for allocation,
+ * returns released sectors to list.
+ * 
+ * Sector 0 is the root and excluded from ops. Releases lists when 
+ * file system exits
+ */
+
 #include <stdlib.h>
 #include "free_sector.h"
 #include "disk_config.h"

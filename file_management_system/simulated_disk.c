@@ -1,3 +1,8 @@
+/**
+ * @file simulated_disk.c
+ * @brief initializes sim disk and directory, validates layout, and
+ * cleanup afterwards
+ */
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -62,10 +67,6 @@ void initializeDirectory(int sectorNumber, int back, int forward) {
         sector[sectorNumber].directory.dir[i].link = 0;
         sector[sectorNumber].directory.dir[i].size = 0;
     }
-}
-
-void delete(void) {
-
 }
 
 void exitFileSystem(void) {

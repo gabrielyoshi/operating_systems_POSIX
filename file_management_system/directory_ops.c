@@ -1,3 +1,11 @@
+/**
+ * @file directory_ops.c
+ * @brief implement directory navigation and listing ops
+ * 
+ * functions return root directory, display entries in current
+ * directory, and change into a name subdirectory
+ */
+
 #include <string.h>
 #include "simulated_disk.h"
 #include <stdio.h>

@@ -72,6 +72,11 @@ bool cd(const char *name);
  */
 bool create(char type, const char *name);
 bool openFile(char mode, const char *name);
+bool closeFile(void);
+bool seek(int position);
+bool writeFile(int numBytes, const char *input);
+int readFile(int numBytes);
+bool deleteFile(const char *name);
 
 void exitFileSystem(void);
 
