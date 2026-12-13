@@ -3,21 +3,28 @@
 A small simulated filesystem written in C to learn operating system concepts.
 
 ## Current progress
-
-- Simulated disk: 100 blocks (per instuctor requirements) of 64 bytes each 
+- Disk Organization:
+-- Simulated disk: 100 blocks (0 to 99) of 512 bytes each
+-- Sector 0 reserved root directory
+-- Sectors 1-99 initially free; later allocated files, subdirectories, or extension of directory 
 - File metadata table in struct and free-space bitmap list of bool
 - Metadata initialization and file listing
 - A sample metadata entry for testing the listing function
 
 ## Planned features
 
-- Create File: Create a new file and store its metadata.
-- Delete File: Remove a file and release its allocated blocks.
-- Write File: Write data into allocated disk blocks.
-- Read File: Retrieve previously stored data.
-- List Files: Display file names, sizes, and allocated blocks.
-- Disk Allocation: Contiguous disk allocation (or linked allocation)
+- Create File and store its metadata.
+- Delete File and release its allocated blocks.
+- Open/Close Files
+- Read/Write Files into allocated disk blocks.
+- Support subdirectories
+- List Files (ls): file names, sizes, and allocated blocks.
+- Disk Allocation: linked allocation
 - Bitmap-based free-space management
+
+# Implementations
+- C Structures: union, arrays, pointers, and linked lists
+- Standard C library for input, output, memory allocation, and string handling
 
 ## Written Formal Report
 - Abstract, Introduction, Body, Conclusion
